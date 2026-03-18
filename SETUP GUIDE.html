@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VaultMsg Setup Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090d;--s1:#0e1118;--b1:#1a1f2e;--b2:#242a3a;--accent:#00ffaa;--text:#dce4f2;--muted:#6a7898}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;padding:40px 20px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,255,170,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,170,.018) 1px,transparent 1px);background-size:44px 44px}
+.wrap{max-width:720px;margin:0 auto;position:relative;z-index:1}
+.logo{display:flex;align-items:center;gap:12px;font-size:1.8rem;font-weight:800;margin-bottom:8px}
+.logo-box{width:46px;height:46px;background:var(--accent);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 24px rgba(0,255,170,.5)}
+.logo em{color:var(--accent);font-style:normal}
+.sub{font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--muted);margin-bottom:48px}
+
+h2{font-size:1.1rem;font-weight:800;margin-bottom:24px;color:var(--accent);display:flex;align-items:center;gap:10px}
+h2::after{content:'';flex:1;height:1px;background:var(--b2)}
+
+.steps{display:flex;flex-direction:column;gap:16px;margin-bottom:48px}
+.step{background:var(--s1);border:1px solid var(--b1);border-radius:16px;padding:22px 24px;display:flex;gap:18px}
+.step-num{width:36px;height:36px;flex-shrink:0;background:var(--accent);border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;color:#000}
+.step-body{flex:1}
+.step-title{font-size:.95rem;font-weight:700;margin-bottom:6px}
+.step-desc{font-size:.83rem;color:var(--muted);line-height:1.65;margin-bottom:0}
+.step-desc a{color:var(--accent);text-decoration:none}
+.step-desc a:hover{text-decoration:underline}
+.code{background:#000;border:1px solid var(--b2);border-radius:8px;padding:10px 14px;font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--accent);margin-top:10px;position:relative;cursor:pointer;transition:border-color .2s}
+.code:hover{border-color:rgba(0,255,170,.4)}
+.code::after{content:'click to copy';position:absolute;top:8px;right:10px;font-size:.6rem;color:var(--muted);opacity:.7}
+.code.copied::after{content:'✓ copied!';color:var(--accent)}
+.note{margin-top:10px;padding:10px 13px;background:rgba(0,255,170,.05);border:1px solid rgba(0,255,170,.15);border-radius:8px;font-size:.75rem;color:var(--muted);line-height:1.6}
+.note strong{color:var(--text)}
+
+.img-placeholder{margin-top:12px;background:var(--bg);border:1px dashed var(--b2);border-radius:8px;padding:16px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--muted)}
+
+.tip-box{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.tip-title{font-size:.85rem;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.tip-desc{font-size:.8rem;color:var(--muted);line-height:1.65}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><div class="logo-box">🔐</div>Vault<em>Msg</em></div>
+  <div class="sub">// setup guide — get online in ~5 minutes, totally free</div>
+
+  <h2>Step 1 — Upload to GitHub</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Create a free GitHub account</div>
+        <div class="step-desc">Go to <a href="https://github.com" target="_blank">github.com</a> and sign up. It's free and only takes a minute.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Create a new repository</div>
+        <div class="step-desc">Click the green <strong>New</strong> button. Name it <strong>vaultmsg</strong>. Make sure it's set to <strong>Public</strong>. Click <strong>Create repository</strong>.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Upload the files</div>
+        <div class="step-desc">
+          On your new repository page, click <strong>uploading an existing file</strong>.<br><br>
+          Drag and drop <strong>all the files from the vaultmsg folder</strong> (not the folder itself — open it first, then select everything inside).<br><br>
+          Click <strong>Commit changes</strong>.
+        </div>
+        <div class="note">⚠️ <strong>Important:</strong> Make sure the folder structure is correct — GitHub should show: <code>server/index.js</code>, <code>public/index.html</code>, <code>package.json</code>, <code>railway.json</code></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Step 2 — Deploy on Railway (free hosting)</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">Sign up for Railway</div>
+        <div class="step-desc">Go to <a href="https://railway.app" target="_blank">railway.app</a> → click <strong>Start a New Project</strong> → sign in with your GitHub account.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <div class="step-title">Deploy from GitHub</div>
+        <div class="step-desc">
+          Click <strong>Deploy from GitHub repo</strong> → select your <strong>vaultmsg</strong> repo.<br><br>
+          Railway will automatically detect it's a Node.js app and start building. This takes about 1–2 minutes.
+        </div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">6</div>
+      <div class="step-body">
+        <div class="step-title">Get your public link</div>
+        <div class="step-desc">
+          Once deployed, click on your project → go to <strong>Settings</strong> → under <strong>Networking</strong>, click <strong>Generate Domain</strong>.<br><br>
+          You'll get a link like: <strong style="color:var(--accent)">https://vaultmsg-abc123.up.railway.app</strong><br><br>
+          That's it! Share this link with your friends. Anyone can open it, create an account, and message you securely.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Tips</h2>
+  <div class="tip-box">
+    <div class="tip-title">💡 Railway free tier</div>
+    <div class="tip-desc">Railway gives you $5 of free credit per month — more than enough for a personal chat app with a small group of friends. No credit card required to start.</div>
+  </div>
+  <div class="tip-box">
+    <div class="tip-title">⚠️ Messages reset on restart</div>
+    <div class="tip-desc">Right now messages are stored in memory, so they'll be lost if the server restarts. For a permanent version, you'd need to add a database — but for chatting with friends this works great.</div>
+  </div>
+  <div class="tip-box">
+    <div class="tip-title">🔐 How the encryption works</div>
+    <div class="tip-desc">Every message is encrypted in your browser with AES-256-GCM before it's sent. The server only ever sees scrambled ciphertext — it cannot read your messages even if someone hacked it.</div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.code').forEach(el=>{
+  el.addEventListener('click',()=>{
+    navigator.clipboard.writeText(el.textContent.replace('click to copy','').trim());
+    el.classList.add('copied');
+    setTimeout(()=>el.classList.remove('copied'),2000);
+  });
+});
+</script>
+</body>
+</html>

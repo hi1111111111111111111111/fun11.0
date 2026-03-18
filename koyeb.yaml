@@ -1,0 +1,20 @@
+app: vaultmsg
+services:
+  - name: vaultmsg
+    type: web
+    instance_type: free
+    regions:
+      - was
+    ports:
+      - port: 3000
+        protocol: http
+    routes:
+      - path: /
+        port: 3000
+    env:
+      - key: PORT
+        value: "3000"
+      - key: NODE_ENV
+        value: production
+    build:
+      type: dockerfile

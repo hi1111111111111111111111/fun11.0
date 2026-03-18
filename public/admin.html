@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VaultMsg Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090d;--s1:#0e1118;--s2:#131720;--b1:#1a1f2e;--b2:#242a3a;--accent:#00ffaa;--text:#dce4f2;--muted:#46506a;--muted2:#6a7898;--danger:#ff3355;--warn:#ffaa00;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,255,170,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,170,.018) 1px,transparent 1px);background-size:44px 44px;}
+.hidden{display:none!important}
+#loginScreen{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+.login-card{position:relative;z-index:1;width:360px;max-width:92vw;background:var(--s1);border:1px solid var(--b1);border-radius:20px;padding:32px 28px;box-shadow:0 40px 100px rgba(0,0,0,.7);animation:up .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.login-logo{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:800;margin-bottom:6px}
+.login-logo-box{width:36px;height:36px;background:var(--danger);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 20px rgba(255,51,85,.4)}
+.login-logo em{color:var(--danger);font-style:normal}
+.login-sub{font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);margin-bottom:24px}
+.field{margin-bottom:14px}
+.field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.field input{width:100%;background:var(--bg);border:1px solid var(--b2);border-radius:9px;padding:11px 13px;font-size:.88rem;color:var(--text);outline:none;transition:border-color .2s;}
+.field input:focus{border-color:rgba(255,51,85,.4);box-shadow:0 0 0 3px rgba(255,51,85,.07)}
+.field input::placeholder{color:var(--muted)}
+.login-btn{width:100%;padding:13px;border:none;border-radius:10px;background:var(--danger);color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;transition:all .2s;}
+.login-btn:hover{background:#e0002e;transform:translateY(-1px)}
+.login-err{margin-top:11px;padding:9px 12px;background:rgba(255,51,85,.1);border:1px solid rgba(255,51,85,.3);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--danger);display:none}
+.login-err.on{display:block}
+#adminApp{position:relative;z-index:1;min-height:100vh;}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:58px;border-bottom:1px solid var(--b1);background:rgba(7,9,13,.95);backdrop-filter:blur(16px);position:sticky;top:0;z-index:10;}
+.hdr-logo{display:flex;align-items:center;gap:9px;font-size:1.1rem;font-weight:800}
+.hdr-logobox{width:28px;height:28px;background:var(--danger);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+.hdr-logo em{color:var(--danger);font-style:normal}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.admin-pill{font-family:'IBM Plex Mono',monospace;font-size:.58rem;padding:4px 10px;border-radius:20px;border:1px solid rgba(255,51,85,.3);color:var(--danger)}
+.lbtn{padding:5px 11px;border:1px solid var(--b2);border-radius:7px;background:transparent;color:var(--muted2);font-size:.68rem;cursor:pointer;font-family:'IBM Plex Mono',monospace;}
+.lbtn:hover{border-color:var(--danger);color:var(--danger)}
+.content{padding:28px;max-width:1200px;margin:0 auto}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:32px}
+.stat-card{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:18px 20px;}
+.stat-label{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+.stat-val{font-size:1.8rem;font-weight:800;line-height:1}
+.stat-card.green .stat-val{color:var(--accent)}
+.stat-card.red .stat-val{color:var(--danger)}
+.stat-card.yellow .stat-val{color:var(--warn)}
+.stat-card.blue .stat-val{color:#4499ff}
+.stat-card.orange .stat-val{color:#ff8800}
+.stat-card.purple .stat-val{color:#bb44ff}
+.approval-section{background:var(--s1);border:1px solid rgba(255,170,0,.3);border-radius:16px;margin-bottom:32px;overflow:hidden;}
+.approval-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,170,0,.2);background:rgba(255,170,0,.04);}
+.approval-title{font-size:1rem;font-weight:800;display:flex;align-items:center;gap:10px;color:var(--warn)}
+.approval-count-badge{background:var(--warn);color:#000;font-weight:800;font-size:.65rem;padding:2px 9px;border-radius:12px}
+.approval-empty{padding:28px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--muted)}
+.approval-item{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--b1);}
+.approval-item:last-child{border-bottom:none}
+.appr-av{width:38px;height:38px;flex-shrink:0;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.78rem}
+.appr-info{flex:1}
+.appr-name{font-size:.9rem;font-weight:700;margin-bottom:3px}
+.appr-time{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--muted)}
+.appr-btns{display:flex;gap:8px}
+.approve-btn{padding:8px 16px;border:none;border-radius:8px;background:var(--accent);color:#000;font-weight:800;font-size:.75rem;cursor:pointer;}
+.approve-btn:hover{background:#00d98a}
+.reject-btn{padding:8px 14px;border:1px solid rgba(255,51,85,.35);border-radius:8px;background:transparent;color:var(--danger);font-size:.75rem;font-weight:700;cursor:pointer;}
+.reject-btn:hover{background:rgba(255,51,85,.1)}
+.section-title{font-size:1rem;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--b2)}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;background:var(--s1);border:1px solid var(--b2);border-radius:8px;padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--text);outline:none;}
+.search-box:focus{border-color:rgba(255,51,85,.3)}
+.search-box::placeholder{color:var(--muted)}
+.refresh-btn{padding:8px 14px;border:1px solid var(--b2);border-radius:8px;background:transparent;color:var(--muted2);font-family:'IBM Plex Mono',monospace;font-size:.7rem;cursor:pointer;}
+.refresh-btn:hover{border-color:var(--accent);color:var(--accent)}
+.table-wrap{background:var(--s1);border:1px solid var(--b1);border-radius:14px;overflow:hidden;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;padding:12px 16px;text-align:left;border-bottom:1px solid var(--b1);background:var(--s2)}
+td{padding:12px 16px;border-bottom:1px solid var(--b1);font-size:.83rem;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.015)}
+.badge-online{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--accent)}
+.badge-offline{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--muted)}
+.badge-banned{display:inline-block;padding:2px 8px;background:rgba(255,51,85,.15);border:1px solid rgba(255,51,85,.3);border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--danger)}
+.td-code{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--accent)}
+.td-date{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--muted)}
+.act-btns{display:flex;gap:6px;flex-wrap:wrap}
+.ban-btn{padding:5px 11px;border:1px solid rgba(255,51,85,.35);border-radius:6px;background:transparent;color:var(--danger);font-size:.68rem;font-family:'IBM Plex Mono',monospace;cursor:pointer;}
+.ban-btn:hover{background:rgba(255,51,85,.12)}
+.unban-btn{padding:5px 11px;border:1px solid rgba(0,255,170,.35);border-radius:6px;background:transparent;color:var(--accent);font-size:.68rem;font-family:'IBM Plex Mono',monospace;cursor:pointer;}
+.unban-btn:hover{background:rgba(0,255,170,.08)}
+.del-btn{padding:5px 11px;border:1px solid var(--b2);border-radius:6px;background:transparent;color:var(--muted2);font-size:.68rem;font-family:'IBM Plex Mono',monospace;cursor:pointer;}
+.del-btn:hover{border-color:var(--danger);color:var(--danger)}
+.hist-btn{padding:5px 11px;border:1px solid var(--b2);border-radius:6px;background:transparent;color:var(--muted2);font-size:.68rem;font-family:'IBM Plex Mono',monospace;cursor:pointer;}
+.hist-btn:hover{border-color:#4499ff;color:#4499ff}
+.empty-row td{text-align:center;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:.72rem;padding:32px}
+/* Login history modal */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal{background:var(--s1);border:1px solid var(--b1);border-radius:18px;padding:28px;width:480px;max-width:92vw;box-shadow:0 30px 80px rgba(0,0,0,.6);max-height:80vh;display:flex;flex-direction:column}
+.modal-title{font-size:1rem;font-weight:800;margin-bottom:16px;flex-shrink:0}
+.modal-body{overflow-y:auto;flex:1}
+.modal-body::-webkit-scrollbar{width:3px}
+.modal-body::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+.hist-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--b1)}
+.hist-item:last-child{border-bottom:none}
+.hist-status{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;flex-shrink:0}
+.hist-status.ok{background:rgba(0,255,170,.15);border:1px solid rgba(0,255,170,.3)}
+.hist-status.fail{background:rgba(255,51,85,.15);border:1px solid rgba(255,51,85,.3)}
+.hist-info{flex:1}
+.hist-time{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--text);margin-bottom:2px}
+.hist-ip{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--muted)}
+.hist-label{font-family:'IBM Plex Mono',monospace;font-size:.62rem}
+.hist-label.ok{color:var(--accent)}
+.hist-label.fail{color:var(--danger)}
+.modal-close{margin-top:16px;width:100%;padding:10px;border:1px solid var(--b2);border-radius:9px;background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:700;cursor:pointer;flex-shrink:0}
+.modal-close:hover{border-color:var(--danger);color:var(--danger)}
+.toast{position:fixed;bottom:16px;right:16px;z-index:300;background:var(--s2);border:1px solid rgba(255,51,85,.3);border-radius:9px;padding:9px 14px;font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--danger);transform:translateY(60px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;max-width:280px}
+.toast.on{transform:none;opacity:1}
+.toast.green{border-color:rgba(0,255,170,.3);color:var(--accent)}
+/* Broadcast */
+.broadcast-box{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:20px;margin-bottom:32px}
+.broadcast-row{display:flex;gap:10px;margin-top:12px}
+.broadcast-input{flex:1;background:var(--bg);border:1px solid var(--b2);border-radius:9px;padding:10px 13px;font-size:.85rem;color:var(--text);font-family:'Syne',sans-serif;outline:none;transition:border-color .2s;}
+.broadcast-input:focus{border-color:rgba(255,170,0,.4);box-shadow:0 0 0 3px rgba(255,170,0,.06)}
+.broadcast-input::placeholder{color:var(--muted)}
+.broadcast-btn{padding:10px 20px;border:none;border-radius:9px;background:var(--warn);color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:.82rem;cursor:pointer;white-space:nowrap;}
+.broadcast-btn:hover{background:#e69900}
+.broadcast-preview{margin-top:10px;padding:10px 14px;background:rgba(255,170,0,.06);border:1px solid rgba(255,170,0,.2);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--warn);display:none}
+.broadcast-preview.on{display:block}
+/* Groups table */
+.grp-members{display:flex;flex-wrap:wrap;gap:4px}
+.grp-member-chip{padding:2px 7px;background:var(--b1);border:1px solid var(--b2);border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted2)}
+/* Logs modal extra */
+.log-filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.log-filter-input{flex:1;min-width:120px;background:var(--bg);border:1px solid var(--b2);border-radius:8px;padding:8px 11px;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--text);outline:none;}
+.log-filter-input:focus{border-color:rgba(255,51,85,.3)}
+.log-filter-input::placeholder{color:var(--muted)}
+.log-fetch-btn{padding:8px 14px;border:none;border-radius:8px;background:var(--danger);color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:.78rem;cursor:pointer;}
+.log-msg{padding:9px 0;border-bottom:1px solid var(--b1);display:flex;gap:10px}
+.log-msg:last-child{border-bottom:none}
+.log-from{font-family:'IBM Plex Mono',monospace;font-size:.68rem;font-weight:700;min-width:80px;flex-shrink:0}
+.log-from.me{color:var(--accent)}
+.log-from.them{color:#4499ff}
+.log-text{font-size:.8rem;flex:1;word-break:break-word}
+.log-time{font-family:'IBM Plex Mono',monospace;font-size:.58rem;color:var(--muted);flex-shrink:0}
+.log-empty{text-align:center;padding:24px;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--muted)}
+.modal-tabs{display:flex;background:var(--bg);border-radius:8px;padding:3px;margin-bottom:16px;border:1px solid var(--b1)}
+.modal-tab{flex:1;padding:7px;border:none;background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:700;font-size:.75rem;border-radius:6px;cursor:pointer;transition:all .2s}
+.modal-tab.on{background:var(--s2);color:var(--text)}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo"><div class="login-logo-box">🛡️</div>VaultMsg <em>Admin</em></div>
+    <div class="login-sub">// restricted access — authorized personnel only</div>
+    <div class="field"><label>Admin Password</label><input id="adminPw" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()"></div>
+    <button class="login-btn" onclick="doAdminLogin()">Enter Admin Panel →</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="adminApp" class="hidden">
+  <div class="hdr">
+    <div class="hdr-logo"><div class="hdr-logobox">🛡️</div>VaultMsg <em>Admin</em></div>
+    <div class="hdr-r"><div class="admin-pill">⚠️ ADMIN MODE</div><button class="lbtn" onclick="adminLogout()">logout</button></div>
+  </div>
+  <div class="content">
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-label">Approved Users</div><div class="stat-val" id="statUsers">—</div></div>
+      <div class="stat-card orange"><div class="stat-label">Pending</div><div class="stat-val" id="statPending">—</div></div>
+      <div class="stat-card green"><div class="stat-label">Online Now</div><div class="stat-val" id="statOnline">—</div></div>
+      <div class="stat-card red"><div class="stat-label">Banned</div><div class="stat-val" id="statBanned">—</div></div>
+      <div class="stat-card yellow"><div class="stat-label">Messages</div><div class="stat-val" id="statMsgs">—</div></div>
+      <div class="stat-card purple"><div class="stat-label">Groups</div><div class="stat-val" id="statGroups">—</div></div>
+    </div>
+
+    <div class="approval-section" id="approvalSection">
+      <div class="approval-header">
+        <div class="approval-title">⏳ Pending Approval <span class="approval-count-badge" id="approvalCount">0</span></div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--muted)">New registrations waiting for review</span>
+      </div>
+      <div id="approvalList"></div>
+    </div>
+
+    <div class="section-title">📢 Broadcast Announcement</div>
+    <div class="broadcast-box">
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted)">Send a message to all currently online users. It will appear as a banner in their chat window.</div>
+      <div class="broadcast-row">
+        <input class="broadcast-input" id="broadcastMsg" type="text" placeholder="Type your announcement…" maxlength="200" oninput="previewBroadcast()" onkeydown="if(event.key==='Enter')sendBroadcast()">
+        <button class="broadcast-btn" onclick="sendBroadcast()">📢 Send</button>
+      </div>
+      <div class="broadcast-preview" id="broadcastPreview"></div>
+    </div>
+
+    <div class="section-title">👥 Groups</div>
+    <div class="toolbar">
+      <button class="refresh-btn" onclick="loadGroups()">⟳ Refresh</button>
+    </div>
+    <div class="table-wrap" style="margin-bottom:32px">
+      <table>
+        <thead><tr><th>Group Name</th><th>Created By</th><th>Members</th><th>Messages</th><th>Created</th><th>Actions</th></tr></thead>
+        <tbody id="groupsTbody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Approved Users</div>
+    <div class="toolbar">
+      <input class="search-box" type="text" id="searchBox" placeholder="Search by username…" oninput="renderTable()">
+      <button class="refresh-btn" onclick="loadAll()">⟳ Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Username</th><th>Friend Code</th><th>Status</th><th>Friends</th><th>Messages</th><th>Last Login</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="usersTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Login History + Message Logs Modal -->
+<div class="modal-overlay hidden" id="histModal">
+  <div class="modal" style="width:520px">
+    <div class="modal-title" id="histTitle">User Details</div>
+    <div class="modal-tabs">
+      <button class="modal-tab on" id="tabHistBtn" onclick="switchModalTab('hist')">Login History</button>
+      <button class="modal-tab" id="tabLogsBtn" onclick="switchModalTab('logs')">Message Logs</button>
+    </div>
+    <!-- Login history panel -->
+    <div id="histPanel" class="modal-body"></div>
+    <!-- Message logs panel -->
+    <div id="logsPanel" class="hidden" style="display:none">
+      <div class="log-filters">
+        <input class="log-filter-input" id="logUserA" type="text" placeholder="User A">
+        <input class="log-filter-input" id="logUserB" type="text" placeholder="User B (leave blank for group)">
+        <button class="log-fetch-btn" onclick="fetchLogs()">Fetch Logs</button>
+      </div>
+      <div style="max-height:340px;overflow-y:auto" id="logsBody">
+        <div class="log-empty">Enter two usernames and click Fetch Logs</div>
+      </div>
+    </div>
+    <button class="modal-close" onclick="closeHist()">Close</button>
+  </div>
+</div>
+
+<!-- Group Detail Modal -->
+<div class="modal-overlay hidden" id="groupModal">
+  <div class="modal" style="width:480px">
+    <div class="modal-title" id="groupModalTitle">Group Details</div>
+    <div class="modal-body" id="groupModalBody"></div>
+    <button class="modal-close" onclick="document.getElementById('groupModal').classList.add('hidden')">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let adminToken=null,allUsers=[],pendingUsers=[];
+
+async function doAdminLogin(){
+  const pw=document.getElementById('adminPw').value;
+  if(!pw)return showLoginErr('Enter the admin password');
+  try{
+    const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+    const d=await r.json();
+    if(!r.ok)return showLoginErr(d.error||'Wrong password');
+    adminToken=d.token;
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('adminApp').classList.remove('hidden');
+    loadAll();setInterval(loadAll,10000);
+  }catch{showLoginErr('Cannot reach server');}
+}
+function showLoginErr(m){const e=document.getElementById('loginErr');e.textContent=m;e.classList.add('on');}
+function adminLogout(){adminToken=null;document.getElementById('loginScreen').style.display='flex';document.getElementById('adminApp').classList.add('hidden');document.getElementById('adminPw').value='';}
+
+async function loadAll(){await Promise.all([loadStats(),loadPending(),loadUsers(),loadGroups()]);}
+
+async function loadStats(){
+  try{
+    const r=await fetch('/api/admin/stats',{headers:{Authorization:'Bearer '+adminToken}});
+    const d=await r.json();
+    document.getElementById('statUsers').textContent=d.totalUsers;
+    document.getElementById('statPending').textContent=d.pendingCount;
+    document.getElementById('statOnline').textContent=d.onlineUsers;
+    document.getElementById('statBanned').textContent=d.bannedCount;
+    document.getElementById('statMsgs').textContent=d.totalMessages;
+    document.getElementById('statGroups').textContent=d.totalGroups||0;
+  }catch{}
+}
+async function loadPending(){
+  try{
+    const r=await fetch('/api/admin/pending',{headers:{Authorization:'Bearer '+adminToken}});
+    pendingUsers=await r.json();renderApprovalQueue();
+  }catch{}
+}
+async function loadUsers(){
+  try{
+    const r=await fetch('/api/admin/users',{headers:{Authorization:'Bearer '+adminToken}});
+    allUsers=await r.json();renderTable();
+  }catch{}
+}
+
+function timeAgo(ts){
+  const diff=Date.now()-ts,mins=Math.floor(diff/60000);
+  if(mins<1)return'just now';if(mins<60)return mins+'m ago';
+  const hrs=Math.floor(mins/60);if(hrs<24)return hrs+'h ago';
+  return Math.floor(hrs/24)+'d ago';
+}
+
+function getAvColor(name){
+  const colors=[['#0d2820','#00ffa3'],['#0a1a2e','#4499ff'],['#1c0d28','#bb44ff'],['#1e1600','#ffcc00'],['#1e0a10','#ff4466']];
+  let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))&0xffffffff;
+  return colors[Math.abs(h)%colors.length];
+}
+
+function renderApprovalQueue(){
+  const list=document.getElementById('approvalList');
+  const count=document.getElementById('approvalCount');
+  count.textContent=pendingUsers.length;
+  if(!pendingUsers.length){list.innerHTML='<div class="approval-empty">✓ No pending approvals — all caught up!</div>';return;}
+  list.innerHTML=pendingUsers.map(u=>{
+    const[bg,fg]=getAvColor(u.username);
+    return`<div class="approval-item">
+      <div class="appr-av" style="background:${bg};color:${fg}">${u.username.substring(0,2).toUpperCase()}</div>
+      <div class="appr-info"><div class="appr-name">${esc(u.username)}</div><div class="appr-time">Registered ${timeAgo(u.joinedAt)}</div></div>
+      <div class="appr-btns">
+        <button class="approve-btn" onclick="approveUser('${esc(u.username)}')">✓ Approve</button>
+        <button class="reject-btn" onclick="rejectUser('${esc(u.username)}')">✗ Reject</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function approveUser(username){
+  try{
+    const r=await fetch('/api/admin/approve',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({username})});
+    if(!r.ok)return toast((await r.json()).error);
+    toast('✓ '+username+' approved',true);await loadAll();
+  }catch{toast('Error');}
+}
+async function rejectUser(username){
+  if(!confirm('Reject and delete '+username+'?'))return;
+  try{
+    const r=await fetch('/api/admin/reject',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({username})});
+    if(!r.ok)return toast((await r.json()).error);
+    toast('✓ '+username+' rejected',true);await loadAll();
+  }catch{toast('Error');}
+}
+
+function renderTable(){
+  const q=document.getElementById('searchBox').value.toLowerCase();
+  const filtered=allUsers.filter(u=>u.username.toLowerCase().includes(q));
+  const tbody=document.getElementById('usersTbody');
+  if(!filtered.length){tbody.innerHTML='<tr class="empty-row"><td colspan="7">No approved users yet</td></tr>';return;}
+  tbody.innerHTML=filtered.map(u=>{
+    const lastLogin=u.loginHistory&&u.loginHistory.length?u.loginHistory[0]:null;
+    const lastLoginStr=lastLogin?timeAgo(lastLogin.time)+'<br><span style="font-size:.6rem;color:var(--muted)">'+esc(lastLogin.ip)+'</span>':'—';
+    return`<tr>
+      <td><strong>${esc(u.username)}</strong>${u.banned?' <span class="badge-banned">BANNED</span>':''}</td>
+      <td><span class="td-code">${esc(u.friendCode||'—')}</span></td>
+      <td>${u.online?'<span class="badge-online">🟢 online</span>':'<span class="badge-offline">⚫ offline</span>'}</td>
+      <td>${u.friendCount}</td>
+      <td>${u.messageCount}</td>
+      <td class="td-date" style="line-height:1.6">${lastLoginStr}</td>
+      <td><div class="act-btns">
+        ${u.banned
+          ?`<button class="unban-btn" onclick="unbanUser('${esc(u.username)}')">Unban</button>`
+          :`<button class="ban-btn" onclick="banUser('${esc(u.username)}')">Ban</button>`}
+        <button class="hist-btn" onclick="showHistory('${esc(u.username)}')">History</button>
+        <button class="hist-btn" style="border-color:rgba(255,170,0,.3);color:var(--warn)" onclick="openLogsForUser('${esc(u.username)}')">Logs</button>
+        <button class="del-btn" onclick="deleteUser('${esc(u.username)}')">Delete</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Broadcast ──
+function previewBroadcast(){
+  const msg=document.getElementById('broadcastMsg').value.trim();
+  const prev=document.getElementById('broadcastPreview');
+  if(msg){prev.textContent='Preview: "'+msg+'"';prev.classList.add('on');}
+  else{prev.classList.remove('on');}
+}
+async function sendBroadcast(){
+  const msg=document.getElementById('broadcastMsg').value.trim();
+  if(!msg)return toast('Enter a message to broadcast');
+  if(!confirm('Send this announcement to all online users?\n\n"'+msg+'"'))return;
+  try{
+    const r=await fetch('/api/admin/broadcast',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({message:msg})});
+    const d=await r.json();
+    if(!r.ok)return toast(d.error);
+    document.getElementById('broadcastMsg').value='';
+    document.getElementById('broadcastPreview').classList.remove('on');
+    toast('✓ Broadcast sent to '+d.sent+' online user'+(d.sent===1?'':'s'),true);
+  }catch{toast('Error sending broadcast');}
+}
+
+// ── Groups ──
+let allGroups=[];
+async function loadGroups(){
+  try{
+    const r=await fetch('/api/admin/groups',{headers:{Authorization:'Bearer '+adminToken}});
+    allGroups=await r.json();renderGroups();
+  }catch{}
+}
+function renderGroups(){
+  const tbody=document.getElementById('groupsTbody');
+  if(!allGroups.length){tbody.innerHTML='<tr class="empty-row"><td colspan="6">No groups yet</td></tr>';return;}
+  tbody.innerHTML=allGroups.map(g=>{
+    const memberChips=g.members.map(m=>'<span class="grp-member-chip">'+esc(m)+'</span>').join('');
+    return`<tr>
+      <td><strong>${esc(g.name)}</strong></td>
+      <td><span style="font-family:'IBM Plex Mono',monospace;font-size:.75rem">${esc(g.createdBy)}</span></td>
+      <td><div class="grp-members">${memberChips}</div></td>
+      <td>${g.messageCount}</td>
+      <td class="td-date">${timeAgo(g.createdAt)}</td>
+      <td><button class="hist-btn" style="border-color:rgba(255,170,0,.3);color:var(--warn)" onclick="viewGroupLogs('${esc(g.id)}','${esc(g.name)}')">View Logs</button></td>
+    </tr>`;
+  }).join('');
+}
+async function viewGroupLogs(groupId,groupName){
+  try{
+    const r=await fetch('/api/admin/logs/group/'+groupId,{headers:{Authorization:'Bearer '+adminToken}});
+    const msgs=await r.json();
+    const modal=document.getElementById('groupModal');
+    document.getElementById('groupModalTitle').textContent='📝 Logs — '+groupName;
+    const body=document.getElementById('groupModalBody');
+    if(!msgs.length){body.innerHTML='<div class="log-empty">No messages in this group yet</div>';}
+    else{body.innerHTML='<div style="max-height:400px;overflow-y:auto">'+msgs.map(m=>`
+      <div class="log-msg">
+        <span class="log-from them">${esc(m.from)}</span>
+        <span class="log-text">${esc(m.text)}</span>
+        <span class="log-time">${new Date(m.timestamp).toLocaleString()}</span>
+      </div>`).join('')+'</div>';}
+    modal.classList.remove('hidden');
+  }catch{toast('Error loading group logs');}
+}
+
+// ── Message logs modal tab ──
+let currentHistUser=null;
+function switchModalTab(tab){
+  document.getElementById('histPanel').style.display=tab==='hist'?'block':'none';
+  document.getElementById('logsPanel').style.display=tab==='logs'?'block':'none';
+  document.getElementById('tabHistBtn').classList.toggle('on',tab==='hist');
+  document.getElementById('tabLogsBtn').classList.toggle('on',tab==='logs');
+}
+function openLogsForUser(username){
+  currentHistUser=username;
+  document.getElementById('histTitle').textContent='User — '+username;
+  document.getElementById('logUserA').value=username;
+  document.getElementById('logUserB').value='';
+  document.getElementById('logsBody').innerHTML='<div class="log-empty">Enter a second username and click Fetch Logs</div>';
+  switchModalTab('logs');
+  document.getElementById('histModal').classList.remove('hidden');
+}
+async function fetchLogs(){
+  const a=document.getElementById('logUserA').value.trim();
+  const b=document.getElementById('logUserB').value.trim();
+  if(!a||!b){document.getElementById('logsBody').innerHTML='<div class="log-empty">Enter both usernames</div>';return;}
+  try{
+    const r=await fetch('/api/admin/logs/dm?a='+encodeURIComponent(a)+'&b='+encodeURIComponent(b),{headers:{Authorization:'Bearer '+adminToken}});
+    const msgs=await r.json();
+    const body=document.getElementById('logsBody');
+    if(!msgs.length){body.innerHTML='<div class="log-empty">No messages found between these users</div>';return;}
+    body.innerHTML=msgs.map(m=>`
+      <div class="log-msg">
+        <span class="log-from ${m.from===a?'me':'them'}">${esc(m.from)}</span>
+        <span class="log-text">${esc(m.text)}</span>
+        <span class="log-time">${new Date(m.timestamp).toLocaleString()}</span>
+      </div>`).join('');
+  }catch{document.getElementById('logsBody').innerHTML='<div class="log-empty">Error fetching logs</div>';}
+}
+
+function showHistory(username){
+  const user=allUsers.find(u=>u.username===username);
+  if(!user)return;
+  currentHistUser=username;
+  document.getElementById('histTitle').textContent='User — '+username;
+  const body=document.getElementById('histPanel');
+  const hist=user.loginHistory||[];
+  if(!hist.length){body.innerHTML='<div style="text-align:center;padding:24px;font-family:\'IBM Plex Mono\',monospace;font-size:.72rem;color:var(--muted)">No login history yet</div>';}
+  else{body.innerHTML=hist.map(h=>`
+    <div class="hist-item">
+      <div class="hist-status ${h.success?'ok':'fail'}">${h.success?'✓':'✗'}</div>
+      <div class="hist-info">
+        <div class="hist-time">${new Date(h.time).toLocaleString()}</div>
+        <div class="hist-ip">IP: ${esc(h.ip)}</div>
+      </div>
+      <div class="hist-label ${h.success?'ok':'fail'}">${h.success?'Success':'Failed'}</div>
+    </div>`).join('');}
+  switchModalTab('hist');
+  document.getElementById('histModal').classList.remove('hidden');
+}
+function closeHist(){document.getElementById('histModal').classList.add('hidden');}
+
+async function banUser(username){
+  if(!confirm('Ban '+username+'?'))return;
+  try{const r=await fetch('/api/admin/ban',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({username})});if(!r.ok)return toast((await r.json()).error);toast('✓ '+username+' banned',true);await loadAll();}catch{toast('Error');}
+}
+async function unbanUser(username){
+  try{const r=await fetch('/api/admin/unban',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+adminToken},body:JSON.stringify({username})});if(!r.ok)return toast((await r.json()).error);toast('✓ '+username+' unbanned',true);await loadAll();}catch{toast('Error');}
+}
+async function deleteUser(username){
+  if(!confirm('Permanently delete '+username+'?'))return;
+  try{const r=await fetch('/api/admin/user/'+username,{method:'DELETE',headers:{'Authorization':'Bearer '+adminToken}});if(!r.ok)return toast((await r.json()).error);toast('✓ '+username+' deleted',true);await loadAll();}catch{toast('Error');}
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+let toastT=null;
+function toast(m,green=false){
+  const el=document.getElementById('toast');el.textContent=m;
+  el.className='toast on'+(green?' green':'');
+  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),3500);
+}
+</script>
+</body>
+</html>

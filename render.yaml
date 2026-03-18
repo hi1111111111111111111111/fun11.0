@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: vaultmsg
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/index.js
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: NODE_ENV
+        value: production
+      - key: RAILWAY_VOLUME_MOUNT_PATH
+        value: /opt/render/project/src/data
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false

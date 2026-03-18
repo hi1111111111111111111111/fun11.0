@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VaultMsg</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<style>
+:root{--bg:#07090d;--s1:#0e1118;--s2:#131720;--b1:#1a1f2e;--b2:#242a3a;--accent:#00ffaa;--adim:rgba(0,255,170,0.08);--text:#dce4f2;--muted:#46506a;--muted2:#6a7898;--danger:#ff3355;--warn:#ffaa00;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(0,255,170,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,170,.018) 1px,transparent 1px);background-size:44px 44px;}
+.hidden{display:none!important}
+#authScreen{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+.card{position:relative;z-index:1;width:380px;max-width:92vw;background:var(--s1);border:1px solid var(--b1);border-radius:22px;padding:34px 30px;box-shadow:0 40px 100px rgba(0,0,0,.7);animation:up .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.logo{display:flex;align-items:center;gap:11px;font-size:1.5rem;font-weight:800;margin-bottom:26px}
+.logo-box{width:40px;height:40px;background:var(--accent);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 0 22px rgba(0,255,170,.5)}
+.logo em{color:var(--accent);font-style:normal}
+.tabs{display:flex;background:var(--bg);border-radius:9px;padding:3px;margin-bottom:24px;border:1px solid var(--b1)}
+.tab{flex:1;padding:9px;border:none;background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;border-radius:7px;cursor:pointer;transition:all .2s}
+.tab.on{background:var(--s2);color:var(--text)}
+.field{margin-bottom:13px}
+.field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.field input{width:100%;background:var(--bg);border:1px solid var(--b2);border-radius:9px;padding:11px 13px;font-size:.88rem;color:var(--text);outline:none;transition:border-color .2s;}
+.field input:focus{border-color:rgba(0,255,170,.4);box-shadow:0 0 0 3px rgba(0,255,170,.07)}
+.field input::placeholder{color:var(--muted)}
+.abtn{width:100%;margin-top:6px;padding:13px;border:none;border-radius:10px;background:var(--accent);color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:.9rem;cursor:pointer;transition:all .2s;box-shadow:0 0 18px rgba(0,255,170,.3);}
+.abtn:hover{background:#00d98a;transform:translateY(-1px)}
+.err{margin-top:11px;padding:10px 13px;background:rgba(255,51,85,.1);border:1px solid rgba(255,51,85,.3);border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--danger);display:none}
+.err.on{display:block}
+#app{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;overflow:hidden}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:56px;flex-shrink:0;border-bottom:1px solid var(--b1);background:rgba(7,9,13,.95);backdrop-filter:blur(16px);}
+.hdr-logo{display:flex;align-items:center;gap:8px;font-size:1.1rem;font-weight:800}
+.hdr-logobox{width:26px;height:26px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 0 12px rgba(0,255,170,.4)}
+.hdr-logo em{color:var(--accent);font-style:normal}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.pill{font-family:'IBM Plex Mono',monospace;font-size:.58rem;padding:4px 10px;border-radius:20px;border:1px solid rgba(0,255,170,.28);color:var(--accent);display:flex;align-items:center;gap:6px}
+.dot{width:5px;height:5px;background:var(--accent);border-radius:50%;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.who{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--muted2)}
+.who span{color:var(--accent)}
+.lbtn{padding:5px 11px;border:1px solid var(--b2);border-radius:7px;background:transparent;color:var(--muted2);font-size:.68rem;cursor:pointer;transition:all .2s;font-family:'IBM Plex Mono',monospace;}
+.lbtn:hover{border-color:var(--danger);color:var(--danger)}
+.layout{display:flex;flex:1;overflow:hidden}
+.sb{width:275px;flex-shrink:0;display:flex;flex-direction:column;background:var(--s1);border-right:1px solid var(--b1)}
+.sb-tabs{display:flex;border-bottom:1px solid var(--b1);flex-shrink:0}
+.sb-tab{flex:1;padding:11px 6px;border:none;background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:700;font-size:.72rem;cursor:pointer;transition:all .2s;position:relative;display:flex;align-items:center;justify-content:center;gap:5px}
+.sb-tab.on{color:var(--text)}
+.sb-tab.on::after{content:'';position:absolute;bottom:0;left:10%;right:10%;height:2px;background:var(--accent);border-radius:2px 2px 0 0}
+.sb-tab-badge{background:var(--warn);color:#000;font-weight:800;font-size:.55rem;padding:1px 5px;border-radius:9px;line-height:1.5}
+.sb-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.sb-panel.hidden{display:none!important}
+.sb-lbl{font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}
+.friends-panel-inner{flex:1;overflow-y:auto;padding:14px 15px}
+.friends-panel-inner::-webkit-scrollbar{width:3px}
+.friends-panel-inner::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+.section-gap{margin-bottom:18px}
+.code-box{background:var(--bg);border:1px solid var(--b2);border-radius:9px;padding:10px 12px;margin-bottom:4px}
+.code-hint{font-family:'IBM Plex Mono',monospace;font-size:.55rem;color:var(--muted);margin-bottom:5px}
+.code-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.my-code{font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:600;color:var(--accent);letter-spacing:.06em}
+.cpbtn{padding:3px 9px;border:1px solid rgba(0,255,170,.3);border-radius:5px;background:transparent;color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:.58rem;cursor:pointer;transition:all .2s;}
+.cpbtn:hover{background:var(--adim)}
+.addf-row{display:flex;gap:6px}
+.addf-row input{flex:1;background:var(--bg);border:1px solid var(--b2);border-radius:8px;padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--text);outline:none;transition:border-color .2s;text-transform:uppercase;letter-spacing:.04em}
+.addf-row input:focus{border-color:rgba(0,255,170,.3)}
+.addf-row input::placeholder{color:var(--muted);text-transform:none;letter-spacing:0}
+.addbtn{padding:8px 12px;border:none;border-radius:8px;background:var(--accent);color:#000;font-weight:800;font-size:.72rem;cursor:pointer;white-space:nowrap;transition:background .2s;}
+.addbtn:hover{background:#00d98a}
+.req-item{padding:12px;background:var(--bg);border:1px solid rgba(255,170,0,.25);border-radius:10px;margin-bottom:8px}
+.req-from{font-size:.82rem;font-weight:700;margin-bottom:2px}
+.req-sub{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted2);margin-bottom:9px}
+.req-btns{display:flex;gap:6px}
+.req-accept{flex:1;padding:7px;border:none;border-radius:7px;background:var(--accent);color:#000;font-weight:800;font-size:.72rem;cursor:pointer;}
+.req-accept:hover{background:#00d98a}
+.req-decline{flex:1;padding:7px;border:1px solid var(--b2);border-radius:7px;background:transparent;color:var(--muted2);font-size:.72rem;cursor:pointer;}
+.req-decline:hover{border-color:var(--danger);color:var(--danger)}
+.pending-item{display:flex;align-items:center;gap:9px;padding:9px 12px;background:var(--bg);border:1px solid var(--b1);border-radius:9px;margin-bottom:7px;opacity:.8}
+.pending-av{width:30px;height:30px;flex-shrink:0;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.68rem}
+.pending-info{flex:1}
+.pending-name{font-size:.8rem;font-weight:700}
+.pending-status{font-family:'IBM Plex Mono',monospace;font-size:.58rem;color:var(--warn)}
+.friend-item{display:flex;align-items:center;gap:9px;padding:9px 12px;background:var(--bg);border:1px solid var(--b1);border-radius:9px;margin-bottom:7px;cursor:pointer;transition:border-color .2s}
+.friend-item:hover{border-color:rgba(0,255,170,.3)}
+.fi-av{width:30px;height:30px;flex-shrink:0;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.68rem;position:relative}
+.fi-dot{position:absolute;bottom:0;right:0;width:7px;height:7px;border-radius:50%;border:2px solid var(--bg);background:var(--muted)}
+.fi-dot.live{background:var(--accent)}
+.fi-name{font-size:.82rem;font-weight:700;flex:1}
+.fi-status{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted)}
+.no-section{font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);text-align:center;padding:10px 0}
+.cts{flex:1;overflow-y:auto}
+.cts::-webkit-scrollbar{width:3px}
+.cts::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+.ct{display:flex;align-items:center;gap:10px;padding:11px 15px;border-bottom:1px solid var(--b1);cursor:pointer;position:relative;transition:background .15s}
+.ct:hover{background:rgba(255,255,255,.02)}
+.ct.on{background:rgba(0,255,170,.04)}
+.ct.on::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);}
+.ct.grp-ct .ct-icon{font-size:1rem}
+.av{width:36px;height:36px;flex-shrink:0;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem;position:relative}
+.av-dot{position:absolute;bottom:1px;right:1px;width:8px;height:8px;border-radius:50%;border:2px solid var(--s1);background:var(--muted)}
+.av-dot.live{background:var(--accent);box-shadow:0 0 5px rgba(0,255,170,.6)}
+.ct-m{flex:1;min-width:0}
+.ct-n{font-size:.83rem;font-weight:700;margin-bottom:2px}
+.ct-p{font-size:.63rem;font-family:'IBM Plex Mono',monospace;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-s{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.ct-t{font-size:.56rem;font-family:'IBM Plex Mono',monospace;color:var(--muted)}
+.badge{width:16px;height:16px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.54rem;font-weight:800;color:#000}
+.no-ct{padding:24px 14px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--muted);line-height:2}
+.no-ct b{color:var(--muted2);display:block;font-size:.72rem}
+.chat{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.no-chat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);text-align:center;padding:40px}
+.no-chat-ic{font-size:2.8rem;margin-bottom:4px}
+.no-chat-t{font-size:.95rem;font-weight:700;color:var(--muted2)}
+.no-chat-s{font-family:'IBM Plex Mono',monospace;font-size:.65rem;max-width:230px;line-height:1.7}
+.chat-hdr{display:flex;align-items:center;gap:12px;padding:0 20px;height:56px;flex-shrink:0;border-bottom:1px solid var(--b1);background:rgba(7,9,13,.9);backdrop-filter:blur(12px)}
+.chat-info{flex:1}
+.chat-n{font-size:.9rem;font-weight:700;margin-bottom:2px}
+.chat-e{font-family:'IBM Plex Mono',monospace;font-size:.57rem;color:var(--accent)}
+.msgs{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:2px}
+.msgs::-webkit-scrollbar{width:3px}
+.msgs::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+.day-sep{display:flex;align-items:center;gap:10px;margin:10px 0 7px}
+.day-sep::before,.day-sep::after{content:'';flex:1;height:1px;background:var(--b1)}
+.day-sep span{font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+.mrow{display:flex;flex-direction:column;animation:mpop .22s cubic-bezier(.34,1.56,.64,1);margin-bottom:2px}
+@keyframes mpop{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:none}}
+.mrow.out{align-items:flex-end}
+.mrow.in{align-items:flex-start}
+.msg-sender{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted2);margin-bottom:3px;padding:0 4px}
+.bbl{max-width:65%;padding:9px 12px 7px;border-radius:15px}
+.mrow.out .bbl{background:linear-gradient(135deg,#0b2519,#081a11);border:1px solid rgba(0,255,170,.15);border-bottom-right-radius:4px}
+.mrow.in .bbl{background:var(--s2);border:1px solid var(--b2);border-bottom-left-radius:4px}
+.bbl-t{font-size:.85rem;line-height:1.58;word-break:break-word}
+.bbl-f{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:4px}
+.bt{font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:var(--muted)}
+.btk{font-size:.64rem;color:var(--accent)}
+.typ-row{display:flex;margin-top:3px}
+.typ-bbl{background:var(--s2);border:1px solid var(--b2);border-radius:12px;border-bottom-left-radius:4px;padding:9px 13px;display:flex;gap:4px;align-items:center}
+.td{width:5px;height:5px;background:var(--muted2);border-radius:50%;animation:tda 1.2s ease-in-out infinite}
+.td:nth-child(2){animation-delay:.2s}.td:nth-child(3){animation-delay:.4s}
+@keyframes tda{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.iz{padding:11px 17px 13px;flex-shrink:0;border-top:1px solid var(--b1);background:rgba(7,9,13,.95);backdrop-filter:blur(12px)}
+.iw{display:flex;align-items:flex-end;gap:7px;background:var(--s2);border:1px solid var(--b2);border-radius:12px;padding:8px 10px;transition:border-color .2s,box-shadow .2s}
+.iw:focus-within{border-color:rgba(0,255,170,.35);box-shadow:0 0 0 3px rgba(0,255,170,.06)}
+.ta{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Syne',sans-serif;font-size:.875rem;resize:none;max-height:120px;line-height:1.5;padding:2px 0}
+.ta::placeholder{color:var(--muted)}
+.sbtn{width:35px;height:35px;flex-shrink:0;border-radius:9px;border:none;background:var(--accent);color:#000;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s;}
+.sbtn:hover{background:#00d98a;transform:scale(1.07)}
+.sbtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.enc-bar{margin-top:7px;font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:rgba(0,255,170,.5);padding:4px 8px;border:1px solid rgba(0,255,170,.1);border-radius:5px;background:rgba(0,255,170,.025)}
+/* New group modal */
+.modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal{background:var(--s1);border:1px solid var(--b1);border-radius:18px;padding:28px;width:360px;max-width:92vw;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal-title{font-size:1rem;font-weight:800;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.modal-field{margin-bottom:14px}
+.modal-field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.modal-field input{width:100%;background:var(--bg);border:1px solid var(--b2);border-radius:9px;padding:10px 12px;font-size:.85rem;color:var(--text);outline:none;transition:border-color .2s;}
+.modal-field input:focus{border-color:rgba(0,255,170,.4)}
+.modal-field input::placeholder{color:var(--muted)}
+.member-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;margin-top:4px}
+.member-chk{display:flex;align-items:center;gap:9px;padding:8px 10px;background:var(--bg);border:1px solid var(--b2);border-radius:8px;cursor:pointer;transition:border-color .2s}
+.member-chk:hover{border-color:rgba(0,255,170,.3)}
+.member-chk input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+.member-chk-name{font-size:.82rem;font-weight:600}
+.modal-btns{display:flex;gap:8px;margin-top:18px}
+.modal-cancel{flex:1;padding:10px;border:1px solid var(--b2);border-radius:9px;background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;}
+.modal-cancel:hover{border-color:var(--danger);color:var(--danger)}
+.modal-create{flex:2;padding:10px;border:none;border-radius:9px;background:var(--accent);color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:.82rem;cursor:pointer;}
+.modal-create:hover{background:#00d98a}
+.modal-err{font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--danger);margin-top:8px;display:none}
+.modal-err.on{display:block}
+.new-grp-btn{width:100%;padding:9px;border:1px dashed var(--b2);border-radius:8px;background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:700;font-size:.72rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:10px}
+.new-grp-btn:hover{border-color:rgba(0,255,170,.4);color:var(--accent)}
+.ttl-badge{display:inline-block;padding:2px 7px;background:rgba(255,170,0,.1);border:1px solid rgba(255,170,0,.25);border-radius:5px;font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:var(--warn);margin-left:8px}
+/* Group settings button */
+.grp-settings-btn{padding:6px 11px;border:1px solid var(--b2);border-radius:7px;background:transparent;color:var(--muted2);font-size:.72rem;cursor:pointer;font-family:'IBM Plex Mono',monospace;transition:all .2s;flex-shrink:0}
+.grp-settings-btn:hover{border-color:rgba(0,255,170,.35);color:var(--accent)}
+/* Group settings modal */
+.settings-section{margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--b1)}
+.settings-section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.settings-section-title{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+.settings-row{display:flex;gap:8px}
+.settings-input{flex:1;background:var(--bg);border:1px solid var(--b2);border-radius:8px;padding:9px 11px;font-size:.83rem;color:var(--text);outline:none;font-family:'Syne',sans-serif;transition:border-color .2s}
+.settings-input:focus{border-color:rgba(0,255,170,.4)}
+.settings-input::placeholder{color:var(--muted)}
+.settings-btn{padding:9px 14px;border:none;border-radius:8px;background:var(--accent);color:#000;font-weight:800;font-size:.75rem;cursor:pointer;white-space:nowrap}
+.settings-btn:hover{background:#00d98a}
+.settings-btn.danger{background:transparent;border:1px solid rgba(255,51,85,.35);color:var(--danger)}
+.settings-btn.danger:hover{background:rgba(255,51,85,.1)}
+.member-row{display:flex;align-items:center;gap:9px;padding:7px 10px;background:var(--bg);border:1px solid var(--b1);border-radius:8px;margin-bottom:6px}
+.member-row-av{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.62rem;flex-shrink:0}
+.member-row-name{flex:1;font-size:.82rem;font-weight:600}
+.member-row-badge{font-family:'IBM Plex Mono',monospace;font-size:.58rem;padding:2px 7px;border-radius:5px;background:rgba(0,255,170,.1);border:1px solid rgba(0,255,170,.25);color:var(--accent)}
+.member-add-list{display:flex;flex-direction:column;gap:6px;max-height:140px;overflow-y:auto}
+/* File messages */
+.file-bubble{display:flex;align-items:center;gap:10px;padding:10px 13px;background:rgba(0,255,170,.04);border:1px solid rgba(0,255,170,.15);border-radius:11px;min-width:180px;max-width:280px;cursor:pointer;transition:border-color .2s}
+.file-bubble:hover{border-color:rgba(0,255,170,.35)}
+.file-icon{font-size:1.4rem;flex-shrink:0}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:.8rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted2);margin-top:2px}
+.file-dl{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--accent);margin-top:3px}
+/* File upload button */
+.attach-btn{width:32px;height:32px;flex-shrink:0;border-radius:8px;border:1px solid var(--b2);background:transparent;color:var(--muted2);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s}
+.attach-btn:hover{border-color:rgba(0,255,170,.4);color:var(--accent)}
+.upload-progress{margin-top:6px;font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--accent);display:none}
+.upload-progress.on{display:block}
+.toast{position:fixed;bottom:16px;right:16px;z-index:200;background:var(--s2);border:1px solid rgba(0,255,170,.3);border-radius:9px;padding:9px 14px;font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--accent);transform:translateY(60px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;max-width:280px}
+.toast.on{transform:none;opacity:1}
+/* Announcement banner */
+.announcement{position:fixed;top:56px;left:0;right:0;z-index:90;background:linear-gradient(135deg,rgba(255,170,0,.12),rgba(255,170,0,.06));border-bottom:1px solid rgba(255,170,0,.3);padding:10px 20px;display:flex;align-items:center;gap:12px;animation:slideDown .3s ease}
+@keyframes slideDown{from{transform:translateY(-100%)}to{transform:none}}
+.ann-icon{font-size:1.1rem;flex-shrink:0}
+.ann-text{flex:1;font-size:.82rem;font-weight:600;color:var(--warn)}
+.ann-time{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted)}
+.ann-close{padding:4px 8px;border:1px solid rgba(255,170,0,.3);border-radius:5px;background:transparent;color:var(--warn);font-size:.65rem;cursor:pointer;font-family:'IBM Plex Mono',monospace;}
+.ann-close:hover{background:rgba(255,170,0,.1)}
+@media(max-width:600px){.sb{display:none}}
+</style>
+</head>
+<body>
+
+<div id="authScreen">
+  <div class="card">
+    <div class="logo"><div class="logo-box">🔐</div>Vault<em>Msg</em></div>
+    <div class="tabs">
+      <button class="tab on" onclick="setTab('login')">Login</button>
+      <button class="tab" onclick="setTab('reg')">Create Account</button>
+    </div>
+    <div id="loginF">
+      <div class="field"><label>Username</label><input id="lu" type="text" placeholder="your username" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <div class="field"><label>Password</label><input id="lp" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="abtn" onclick="doLogin()">Login →</button>
+    </div>
+    <div id="regF" class="hidden">
+      <div class="field"><label>Username</label><input id="ru" type="text" placeholder="choose a username" autocomplete="username"></div>
+      <div class="field"><label>Password</label><input id="rp" type="password" placeholder="min 6 characters" autocomplete="new-password"></div>
+      <div class="field"><label>Confirm Password</label><input id="rp2" type="password" placeholder="repeat password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doReg()"></div>
+      <button class="abtn" onclick="doReg()">Create Account →</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+
+<div id="pendingScreen" style="display:none;position:fixed;inset:0;z-index:51;align-items:center;justify-content:center;background:var(--bg);">
+  <div style="position:relative;z-index:1;width:380px;max-width:92vw;background:var(--s1);border:1px solid var(--b1);border-radius:22px;padding:34px 30px;box-shadow:0 40px 100px rgba(0,0,0,.7);text-align:center;animation:up .4s cubic-bezier(.34,1.56,.64,1);">
+    <div style="font-size:3rem;margin-bottom:16px">⏳</div>
+    <div style="font-size:1.1rem;font-weight:800;margin-bottom:10px">Awaiting Approval</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--muted2);line-height:1.8;margin-bottom:24px">Your account has been created.<br>An admin needs to approve it before you can log in.<br><br><span style="color:var(--accent)">Come back and try logging in once approved.</span></div>
+    <button onclick="backToLogin()" style="padding:11px 24px;border:1px solid var(--b2);border-radius:10px;background:transparent;color:var(--muted2);font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;">← Back to Login</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="hdr">
+    <div class="hdr-logo"><div class="hdr-logobox">🔐</div>Vault<em>Msg</em></div>
+    <div class="hdr-r">
+      <div class="pill"><div class="dot"></div>ENCRYPTED</div>
+      <div class="who">logged in as <span id="meDisp"></span></div>
+      <button class="lbtn" onclick="logout()">logout</button>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="sb">
+      <div class="sb-tabs">
+        <button class="sb-tab on" id="tabChats" onclick="switchSbTab('chats')">💬 Chats</button>
+        <button class="sb-tab" id="tabFriends" onclick="switchSbTab('friends')">👥 Friends <span class="sb-tab-badge hidden" id="friendBadge">0</span></button>
+      </div>
+      <div class="sb-panel" id="panelChats">
+        <div class="cts" id="ctList"></div>
+      </div>
+      <div class="sb-panel hidden" id="panelFriends">
+        <div class="friends-panel-inner">
+          <div class="section-gap" id="incomingSection">
+            <div class="sb-lbl">// incoming requests</div>
+            <div id="incomingList"><div class="no-section">No incoming requests</div></div>
+          </div>
+          <div class="section-gap">
+            <div class="sb-lbl">// sent requests</div>
+            <div id="sentList"><div class="no-section">No sent requests</div></div>
+          </div>
+          <div class="section-gap">
+            <div class="sb-lbl">// your friend code</div>
+            <div class="code-box">
+              <div class="code-hint">Share with friends so they can add you</div>
+              <div class="code-row"><span class="my-code" id="myCodeDisp">loading...</span><button class="cpbtn" onclick="copyCode()">copy</button></div>
+            </div>
+          </div>
+          <div class="section-gap">
+            <div class="sb-lbl">// add a friend</div>
+            <div class="addf-row">
+              <input id="codeIn" type="text" placeholder="Enter VAULT-XXXX" maxlength="10" oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')addFriend()">
+              <button class="addbtn" onclick="addFriend()">Send</button>
+            </div>
+          </div>
+          <div class="section-gap">
+            <div class="sb-lbl">// your friends</div>
+            <div id="friendsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat">
+      <div class="no-chat" id="noChat">
+        <div class="no-chat-ic">🔐</div>
+        <div class="no-chat-t">No chat open</div>
+        <div class="no-chat-s">Open a DM or group chat from the sidebar, or create a new group.</div>
+      </div>
+      <div id="chatMain" style="display:none;flex-direction:column;flex:1;overflow:hidden">
+        <div class="chat-hdr">
+          <div class="av" id="chatAv"></div>
+          <div class="chat-info">
+            <div class="chat-n" id="chatNm"></div>
+            <div class="chat-e" id="chatSt">🔑 encrypted</div>
+          </div>
+          <button class="grp-settings-btn hidden" id="grpSettingsBtn" onclick="openGroupSettings()">⚙ Settings</button>
+        </div>
+        <div class="msgs" id="msgList"></div>
+        <div class="iz">
+          <div class="iw">
+            <button class="attach-btn" onclick="document.getElementById('fileIn').click()" title="Attach file">📎</button>
+            <input type="file" id="fileIn" style="display:none" onchange="handleFileSelect(this)">
+            <textarea class="ta" id="ta" rows="1" placeholder="Type a message…" oninput="onInp(this)" onkeydown="onKey(event)"></textarea>
+            <button class="sbtn" id="sbtn" onclick="sendMsg()">➤</button>
+          </div>
+          <div class="upload-progress" id="uploadProgress">⬆ Uploading…</div>
+          <div class="enc-bar">🔒 Encrypted in transit · messages auto-delete after 10 days <span class="ttl-badge">10d TTL</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Group Settings Modal -->
+<div class="modal-overlay hidden" id="grpSettingsModal">
+  <div class="modal" style="width:400px;max-height:85vh;display:flex;flex-direction:column">
+    <div class="modal-title" id="grpSettingsTitle">⚙ Group Settings</div>
+    <div style="overflow-y:auto;flex:1">
+      <!-- Rename -->
+      <div class="settings-section">
+        <div class="settings-section-title">// rename group</div>
+        <div class="settings-row">
+          <input class="settings-input" id="renameInput" type="text" placeholder="New group name" maxlength="40">
+          <button class="settings-btn" onclick="doRenameGroup()">Rename</button>
+        </div>
+      </div>
+      <!-- Members -->
+      <div class="settings-section">
+        <div class="settings-section-title">// current members</div>
+        <div id="currentMembers"></div>
+      </div>
+      <!-- Add members -->
+      <div class="settings-section" id="addMembersSection">
+        <div class="settings-section-title">// add members</div>
+        <div class="member-add-list" id="addMembersList"></div>
+        <div style="margin-top:10px"><button class="settings-btn" style="width:100%" onclick="doAddMembers()">Add Selected</button></div>
+      </div>
+    </div>
+    <button class="modal-cancel" style="margin-top:16px" onclick="closeGroupSettings()">Close</button>
+  </div>
+</div>
+
+<!-- New Group Modal -->
+<div class="modal-overlay hidden" id="groupModal">
+  <div class="modal">
+    <div class="modal-title">👥 New Group Chat</div>
+    <div class="modal-field">
+      <label>Group Name</label>
+      <input id="grpName" type="text" placeholder="e.g. The Squad" maxlength="40">
+    </div>
+    <div class="modal-field">
+      <label>Add Members</label>
+      <div class="member-list" id="memberList"></div>
+    </div>
+    <div class="modal-err" id="grpErr"></div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeGroupModal()">Cancel</button>
+      <button class="modal-create" onclick="createGroup()">Create Group →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let token=null,me=null,myCode=null,sock=null;
+let active=null,activeType=null; // activeType: 'dm' | 'group'
+let allFriends=[],pendingIn=[],pendingOut=[],allGroups=[];
+let unread={},previews={};
+let typTimer=null,isTyp=false,curSbTab='chats';
+
+function setTab(t){
+  document.getElementById('loginF').classList.toggle('hidden',t!=='login');
+  document.getElementById('regF').classList.toggle('hidden',t!=='reg');
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('on',(i===0&&t==='login')||(i===1&&t==='reg')));
+  showErr('');
+}
+function showErr(m){const e=document.getElementById('err');e.textContent=m;e.classList.toggle('on',!!m)}
+
+async function doLogin(){
+  const u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value;
+  if(!u||!p)return showErr('Fill in all fields');
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(!r.ok)return showErr(d.error||'Login failed');
+    enterApp(d.token,d.username,d.friendCode);
+  }catch{showErr('Cannot reach server')}
+}
+async function doReg(){
+  const u=document.getElementById('ru').value.trim(),p=document.getElementById('rp').value,p2=document.getElementById('rp2').value;
+  if(!u||!p)return showErr('Fill in all fields');
+  if(p!==p2)return showErr('Passwords do not match');
+  try{
+    const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(!r.ok)return showErr(d.error||'Registration failed');
+    if(d.pending){
+      document.getElementById('authScreen').style.display='none';
+      const ps=document.getElementById('pendingScreen');ps.style.display='flex';ps.style.zIndex='51';return;
+    }
+    enterApp(d.token,d.username,d.friendCode);
+  }catch{showErr('Cannot reach server')}
+}
+async function enterApp(tok,username,friendCode){
+  token=tok;me=username;myCode=friendCode;
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('meDisp').textContent=username;
+  document.getElementById('myCodeDisp').textContent=friendCode||'—';
+  connectSock();
+  await loadData();
+  setInterval(loadData,10000);
+}
+function backToLogin(){document.getElementById('pendingScreen').style.display='none';document.getElementById('authScreen').style.display='flex';}
+function logout(){
+  token=null;me=null;myCode=null;active=null;activeType=null;allFriends=[];pendingIn=[];pendingOut=[];allGroups=[];unread={};previews={};
+  if(sock)sock.disconnect();
+  document.getElementById('authScreen').style.display='flex';
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('lu').value='';document.getElementById('lp').value='';
+  document.getElementById('chatMain').style.display='none';
+  document.getElementById('noChat').style.display='flex';
+}
+
+function switchSbTab(tab){
+  curSbTab=tab;
+  document.getElementById('panelChats').classList.toggle('hidden',tab!=='chats');
+  document.getElementById('panelFriends').classList.toggle('hidden',tab!=='friends');
+  document.getElementById('tabChats').classList.toggle('on',tab==='chats');
+  document.getElementById('tabFriends').classList.toggle('on',tab==='friends');
+}
+
+function connectSock(){
+  sock=io({auth:{token}});
+  sock.on('connect_error',()=>toast('Connection lost'));
+  sock.on('new_message',msg=>{
+    msg.plain=msg.text;
+    const key='dm_'+msg.from;
+    if(activeType==='dm'&&active===msg.from){appendMsg(msg,false);}
+    else{unread[key]=(unread[key]||0)+1;toast('New message from '+msg.from);}
+    const prevText=msg.fileId?'📎 '+msg.fileName:msg.plain;
+    setPrev(key,msg.from+': '+prevText,msg.timestamp);renderCts();
+  });
+  sock.on('message_sent',msg=>{
+    msg.plain=msg.text;
+    appendMsg(msg,true);
+    const prevText=msg.fileId?'📎 '+msg.fileName:msg.plain;
+    setPrev('dm_'+msg.to,prevText,msg.timestamp);
+  });
+  sock.on('new_group_message',msg=>{
+    msg.plain=msg.text;
+    const key='grp_'+msg.groupId;
+    if(activeType==='group'&&active===msg.groupId){appendMsg(msg,false,msg.from);}
+    else{unread[key]=(unread[key]||0)+1;toast('New message in group');}
+    const prevText=msg.fileId?'📎 '+msg.fileName:msg.plain;
+    setPrev(key,msg.from+': '+prevText,msg.timestamp);renderCts();
+  });
+  sock.on('group_message_sent',msg=>{
+    msg.plain=msg.text;
+    appendMsg(msg,true);
+    const prevText=msg.fileId?'📎 '+msg.fileName:msg.plain;
+    setPrev('grp_'+msg.groupId,prevText,msg.timestamp);
+  });
+  sock.on('group_added',g=>{
+    allGroups.push({id:g.groupId,name:g.name,createdBy:g.createdBy,members:g.members});
+    renderCts();toast('You were added to group: '+g.name);
+  });
+  sock.on('group_updated',({groupId,name,action,kicked,added,members})=>{
+    const g=allGroups.find(x=>x.id===groupId);
+    if(!g)return;
+    if(name)g.name=name;
+    if(members)g.members=members;
+    renderCts();
+    if(activeType==='group'&&active===groupId){updChatHdr();if(document.getElementById('grpSettingsModal')&&!document.getElementById('grpSettingsModal').classList.contains('hidden'))openGroupSettings();}
+    if(action==='renamed')toast('Group renamed to "'+name+'"');
+    else if(action==='members_added')toast((added||[]).join(', ')+' added to group');
+    else if(action==='member_kicked')toast(kicked+' was removed from the group');
+  });
+  sock.on('group_kicked',({groupId,name})=>{
+    allGroups=allGroups.filter(g=>g.id!==groupId);
+    if(activeType==='group'&&active===groupId){active=null;activeType=null;document.getElementById('chatMain').style.display='none';document.getElementById('noChat').style.display='flex';}
+    renderCts();toast('You were removed from "'+name+'"');
+  });
+  sock.on('user_status',({username,online})=>{
+    const u=allFriends.find(x=>x.username===username);
+    if(u)u.online=online;
+    renderCts();renderFriendsPanel();
+    if(activeType==='dm'&&active===username)updChatHdr();
+  });
+  sock.on('friend_request',({from})=>{
+    if(!pendingIn.includes(from))pendingIn.push(from);
+    renderFriendsPanel();updateFriendBadge();
+    toast('👋 Friend request from '+from+'!');
+  });
+  sock.on('friend_accepted',({by,online})=>{
+    pendingOut=pendingOut.filter(u=>u!==by);
+    if(!allFriends.find(f=>f.username===by))allFriends.push({username:by,online:online||false});
+    renderCts();renderFriendsPanel();updateFriendBadge();
+    toast(by+' accepted your friend request!');
+  });
+  sock.on('typing',({from,typing,groupId})=>{
+    if(groupId){
+      if(activeType!=='group'||active!==groupId)return;
+    } else {
+      if(activeType!=='dm'||active!==from)return;
+    }
+    const ex=document.getElementById('typInd');
+    if(typing&&!ex){
+      const row=document.createElement('div');row.className='typ-row';row.id='typInd';
+      row.innerHTML='<div class="typ-bbl"><div class="td"></div><div class="td"></div><div class="td"></div></div>';
+      document.getElementById('msgList').appendChild(row);scrollBot();
+    }else if(!typing&&ex)ex.remove();
+  });
+  sock.on('banned',()=>{logout();showErr('Your account has been banned.');});
+  sock.on('announcement',({text,timestamp})=>{
+    showAnnouncement(text,timestamp);
+  });
+}
+
+async function loadData(){
+  try{
+    const [fr,pend,grps]=await Promise.all([
+      fetch('/api/friends',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json()),
+      fetch('/api/friends/pending',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json()),
+      fetch('/api/groups',{headers:{Authorization:'Bearer '+token}}).then(r=>r.json())
+    ]);
+    allFriends=Array.isArray(fr)?fr:[];
+    pendingIn=Array.isArray(pend)?pend.map(p=>p.username):[];
+    allGroups=Array.isArray(grps)?grps:[];
+    renderCts();renderFriendsPanel();updateFriendBadge();
+  }catch{}
+}
+
+function updateFriendBadge(){
+  const total=pendingIn.length+pendingOut.length;
+  const badge=document.getElementById('friendBadge');
+  badge.textContent=total;
+  badge.classList.toggle('hidden',total===0);
+}
+
+async function addFriend(){
+  const inp=document.getElementById('codeIn');
+  const code=inp.value.trim().toUpperCase();
+  if(!code)return toast('Enter a friend code first');
+  try{
+    const r=await fetch('/api/friends/request',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({code})});
+    const d=await r.json();
+    if(!r.ok)return toast('Error: '+d.error);
+    inp.value='';
+    if(!pendingOut.includes(d.to))pendingOut.push(d.to);
+    renderFriendsPanel();updateFriendBadge();
+    toast('Request sent to '+d.to+'!');
+  }catch{toast('Could not send request')}
+}
+async function acceptReq(username){
+  try{
+    const r=await fetch('/api/friends/accept',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});
+    const d=await r.json();
+    if(!r.ok)return toast('Error: '+d.error);
+    pendingIn=pendingIn.filter(u=>u!==username);
+    if(!allFriends.find(f=>f.username===username))allFriends.push({username,online:d.online||false});
+    renderCts();renderFriendsPanel();updateFriendBadge();
+    toast('You are now friends with '+username+'!');
+  }catch{toast('Could not accept request')}
+}
+async function declineReq(username){
+  try{
+    await fetch('/api/friends/decline',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});
+    pendingIn=pendingIn.filter(u=>u!==username);
+    renderFriendsPanel();updateFriendBadge();
+    toast('Request declined.');
+  }catch{}
+}
+function copyCode(){if(!myCode)return;navigator.clipboard.writeText(myCode).then(()=>toast('Code copied!'));}
+
+// ── Groups ──
+function openGroupModal(){
+  const list=document.getElementById('memberList');
+  list.innerHTML=allFriends.length
+    ? allFriends.map(f=>`<label class="member-chk"><input type="checkbox" value="${esc(f.username)}"><span class="member-chk-name">${esc(f.username)}</span></label>`).join('')
+    : '<div class="no-section">You need friends first</div>';
+  document.getElementById('grpName').value='';
+  document.getElementById('grpErr').classList.remove('on');
+  document.getElementById('groupModal').classList.remove('hidden');
+}
+function closeGroupModal(){document.getElementById('groupModal').classList.add('hidden');}
+async function createGroup(){
+  const name=document.getElementById('grpName').value.trim();
+  const checked=[...document.querySelectorAll('#memberList input:checked')].map(el=>el.value);
+  const errEl=document.getElementById('grpErr');
+  if(!name){errEl.textContent='Enter a group name';errEl.classList.add('on');return;}
+  if(!checked.length){errEl.textContent='Select at least one member';errEl.classList.add('on');return;}
+  try{
+    const r=await fetch('/api/groups',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({name,members:checked})});
+    const d=await r.json();
+    if(!r.ok){errEl.textContent=d.error;errEl.classList.add('on');return;}
+    closeGroupModal();
+    allGroups.push({id:d.groupId,name:d.name,members:d.members,createdBy:me});
+    renderCts();
+    openGroupChat(d.groupId);
+    toast('Group "'+d.name+'" created!');
+  }catch{errEl.textContent='Could not create group';errEl.classList.add('on');}
+}
+
+// ── Render ──
+const avColors=[['#0d2820','#00ffa3'],['#0a1a2e','#4499ff'],['#1c0d28','#bb44ff'],['#1e1600','#ffcc00'],['#1e0a10','#ff4466'],['#0a1e1e','#00ffee']];
+function avColor(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))&0xffffffff;return avColors[Math.abs(h)%avColors.length];}
+function initials(n){return n.substring(0,2).toUpperCase();}
+function fmtTime(ts){
+  const d=new Date(ts),now=new Date();
+  if(d.toDateString()===now.toDateString())return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0');
+  return d.toLocaleDateString();
+}
+function setPrev(key,text,ts){previews[key]={text,ts};}
+
+function renderCts(){
+  const list=document.getElementById('ctList');
+  let html='';
+
+  // New group button
+  html+='<div style="padding:10px 12px 0"><button class="new-grp-btn" onclick="openGroupModal()">＋ New Group Chat</button></div>';
+
+  // Groups
+  allGroups.forEach(g=>{
+    const key='grp_'+g.id;
+    const pv=previews[key];
+    const ud=unread[key]||0;
+    const isOn=activeType==='group'&&active===g.id;
+    const[bg,fg]=avColor(g.name);
+    html+=`<div class="ct${isOn?' on':''}" onclick="openGroupChat('${g.id}')">
+      <div class="av" style="background:${bg};color:${fg}">👥</div>
+      <div class="ct-m">
+        <div class="ct-n">${esc(g.name)}</div>
+        <div class="ct-p">${pv?esc(pv.text.substring(0,28)):'👥 '+g.members.length+' members'}</div>
+      </div>
+      <div class="ct-s">
+        ${pv?'<div class="ct-t">'+fmtTime(pv.ts)+'</div>':''}
+        ${ud?'<div class="badge">'+ud+'</div>':''}
+      </div>
+    </div>`;
+  });
+
+  // DMs
+  if(allFriends.length){
+    allFriends.forEach(u=>{
+      const key='dm_'+u.username;
+      const pv=previews[key];
+      const ud=unread[key]||0;
+      const isOn=activeType==='dm'&&active===u.username;
+      const[bg,fg]=avColor(u.username);
+      html+=`<div class="ct${isOn?' on':''}" onclick="openChat('${esc(u.username)}')">
+        <div class="av" style="background:${bg};color:${fg}">${initials(u.username)}<div class="av-dot${u.online?' live':''}"></div></div>
+        <div class="ct-m">
+          <div class="ct-n">${esc(u.username)}</div>
+          <div class="ct-p">${pv?'🔒 '+esc(pv.text.substring(0,26)):(u.online?'🟢 online':'⚫ offline')}</div>
+        </div>
+        <div class="ct-s">
+          ${pv?'<div class="ct-t">'+fmtTime(pv.ts)+'</div>':''}
+          ${ud?'<div class="badge">'+ud+'</div>':''}
+        </div>
+      </div>`;
+    });
+  } else if(!allGroups.length){
+    html+='<div class="no-ct"><b>No chats yet</b>Go to 👥 Friends tab to add someone.</div>';
+  }
+  list.innerHTML=html;
+}
+
+function renderFriendsPanel(){
+  const inc=document.getElementById('incomingList');
+  if(!pendingIn.length){
+    inc.innerHTML='<div class="no-section">No incoming requests</div>';
+  }else{
+    inc.innerHTML=pendingIn.map(u=>`
+      <div class="req-item">
+        <div class="req-from">${esc(u)}</div>
+        <div class="req-sub">wants to be your friend</div>
+        <div class="req-btns">
+          <button class="req-accept" onclick="acceptReq('${esc(u)}')">✓ Accept</button>
+          <button class="req-decline" onclick="declineReq('${esc(u)}')">✗ Decline</button>
+        </div>
+      </div>`).join('');
+  }
+  const sent=document.getElementById('sentList');
+  if(!pendingOut.length){
+    sent.innerHTML='<div class="no-section">No sent requests</div>';
+  }else{
+    sent.innerHTML=pendingOut.map(u=>{
+      const[bg,fg]=avColor(u);
+      return `<div class="pending-item">
+        <div class="pending-av" style="background:${bg};color:${fg}">${initials(u)}</div>
+        <div class="pending-info"><div class="pending-name">${esc(u)}</div><div class="pending-status">⏳ awaiting response…</div></div>
+      </div>`;
+    }).join('');
+  }
+  const fl=document.getElementById('friendsList');
+  if(!allFriends.length){
+    fl.innerHTML='<div class="no-section">No friends yet</div>';
+  }else{
+    fl.innerHTML=allFriends.map(u=>{
+      const[bg,fg]=avColor(u.username);
+      return `<div class="friend-item" onclick="openChat('${esc(u.username)}');switchSbTab('chats')">
+        <div class="fi-av" style="background:${bg};color:${fg}">${initials(u.username)}<div class="fi-dot${u.online?' live':''}"></div></div>
+        <div class="fi-name">${esc(u.username)}</div>
+        <div class="fi-status">${u.online?'🟢':'⚫'}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+async function openChat(username){
+  active=username;activeType='dm';unread['dm_'+username]=0;renderCts();
+  document.getElementById('noChat').style.display='none';
+  const m=document.getElementById('chatMain');m.style.display='flex';
+  updChatHdr();
+  document.getElementById('msgList').innerHTML='';
+  try{
+    const r=await fetch('/api/messages/'+username,{headers:{Authorization:'Bearer '+token}});
+    const msgs=await r.json();
+    if(msgs.length){const div=document.createElement('div');div.className='day-sep';div.innerHTML='<span>Message history</span>';document.getElementById('msgList').appendChild(div);}
+    for(const msg of msgs){msg.plain=msg.text;appendMsg(msg,msg.from===me,false);}
+    scrollBot();
+  }catch{}
+  document.getElementById('ta').focus();
+}
+
+async function openGroupChat(groupId){
+  active=groupId;activeType='group';unread['grp_'+groupId]=0;renderCts();
+  document.getElementById('noChat').style.display='none';
+  const m=document.getElementById('chatMain');m.style.display='flex';
+  updChatHdr();
+  document.getElementById('msgList').innerHTML='';
+  try{
+    const r=await fetch('/api/groups/'+groupId+'/messages',{headers:{Authorization:'Bearer '+token}});
+    const msgs=await r.json();
+    if(msgs.length){const div=document.createElement('div');div.className='day-sep';div.innerHTML='<span>Message history</span>';document.getElementById('msgList').appendChild(div);}
+    for(const msg of msgs){msg.plain=msg.text;appendMsg(msg,msg.from===me,false,msg.from);}
+    scrollBot();
+  }catch{}
+  document.getElementById('ta').focus();
+}
+
+function updChatHdr(){
+  if(!active)return;
+  const av=document.getElementById('chatAv');
+  const settingsBtn=document.getElementById('grpSettingsBtn');
+  if(activeType==='group'){
+    const g=allGroups.find(x=>x.id===active);
+    if(!g)return;
+    const[bg,fg]=avColor(g.name);
+    av.style.cssText='background:'+bg+';color:'+fg+';width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.1rem';
+    av.textContent='👥';
+    document.getElementById('chatNm').textContent=g.name;
+    document.getElementById('chatSt').innerHTML='<span style="color:var(--muted2)">'+(g.members||[]).length+' members</span> · encrypted';
+    settingsBtn.classList.toggle('hidden', g.createdBy!==me);
+  } else {
+    const u=allFriends.find(x=>x.username===active)||{username:active,online:false};
+    const[bg,fg]=avColor(active);
+    av.style.cssText='background:'+bg+';color:'+fg+';width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.75rem';
+    av.textContent=initials(active);
+    document.getElementById('chatNm').textContent=active;
+    document.getElementById('chatSt').innerHTML=u.online?'<span style="color:var(--accent)">🟢 online</span> · encrypted':'⚫ offline · encrypted';
+    settingsBtn.classList.add('hidden');
+  }
+}
+
+function appendMsg(msg,mine,doScroll=true,senderName){
+  const list=document.getElementById('msgList');
+  const ti=document.getElementById('typInd');if(ti)ti.remove();
+  const row=document.createElement('div');
+  row.className='mrow '+(mine?'out':'in');
+  const t=msg.timestamp?fmtTime(msg.timestamp):'now';
+  const showSender=!mine&&activeType==='group'&&senderName;
+  let content='';
+  if(msg.fileId){
+    const icon=getFileIcon(msg.fileMime||'');
+    const size=formatFileSize(msg.fileSize||0);
+    content=`<div class="file-bubble" onclick="downloadFile('${msg.fileId}','${esc(msg.fileName)}')">
+      <div class="file-icon">${icon}</div>
+      <div class="file-info">
+        <div class="file-name">${esc(msg.fileName)}</div>
+        <div class="file-meta">${size}</div>
+        <div class="file-dl">⬇ Click to download</div>
+      </div>
+    </div>`;
+  } else {
+    content=`<div class="bbl"><div class="bbl-t">${esc(msg.plain||msg.text||'')}</div><div class="bbl-f"><span class="bt">${t}</span>${mine?'<span class="btk">✓✓</span>':''}</div></div>`;
+  }
+  row.innerHTML=(showSender?'<div class="msg-sender">'+esc(senderName)+'</div>':'')+content;
+  list.appendChild(row);
+  if(doScroll)scrollBot();
+}
+
+function getFileIcon(mime){
+  if(mime.startsWith('image/'))return '🖼';
+  if(mime.startsWith('video/'))return '🎬';
+  if(mime.startsWith('audio/'))return '🎵';
+  if(mime.includes('pdf'))return '📄';
+  if(mime.includes('zip')||mime.includes('rar')||mime.includes('7z'))return '📦';
+  if(mime.includes('word')||mime.includes('document'))return '📝';
+  if(mime.includes('sheet')||mime.includes('excel'))return '📊';
+  return '📎';
+}
+function formatFileSize(bytes){
+  if(bytes<1024)return bytes+'B';
+  if(bytes<1048576)return (bytes/1024).toFixed(1)+'KB';
+  return (bytes/1048576).toFixed(1)+'MB';
+}
+async function downloadFile(fileId,fileName){
+  try{
+    const r=await fetch('/api/files/'+fileId,{headers:{Authorization:'Bearer '+token}});
+    if(!r.ok)return toast('File not found');
+    const blob=await r.blob();
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=fileName;a.click();
+    URL.revokeObjectURL(url);
+  }catch{toast('Download failed');}
+}
+async function handleFileSelect(input){
+  const file=input.files[0];
+  if(!file)return;
+  if(file.size>10*1024*1024)return toast('File too large (max 10MB)');
+  input.value='';
+  const prog=document.getElementById('uploadProgress');
+  prog.classList.add('on');
+  try{
+    const data=await new Promise((res,rej)=>{
+      const r=new FileReader();
+      r.onload=()=>res(r.result.split(',')[1]);
+      r.onerror=rej;
+      r.readAsDataURL(file);
+    });
+    const body={name:file.name,data,mimeType:file.type};
+    if(activeType==='group')body.groupId=active;
+    else body.roomId=[me,active].sort().join('::');
+    const r=await fetch('/api/files/upload',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!r.ok){prog.classList.remove('on');return toast('Upload failed: '+d.error);}
+    prog.classList.remove('on');
+    d.msg.plain='';
+    appendMsg(d.msg,true);
+    const prevText='📎 '+file.name;
+    if(activeType==='group')setPrev('grp_'+active,prevText,Date.now());
+    else setPrev('dm_'+active,prevText,Date.now());
+    renderCts();
+  }catch{prog.classList.remove('on');toast('Upload failed');}
+}
+
+// ── Group settings ──
+function openGroupSettings(){
+  const g=allGroups.find(x=>x.id===active);
+  if(!g||g.createdBy!==me)return;
+  document.getElementById('grpSettingsTitle').textContent='⚙ '+g.name;
+  document.getElementById('renameInput').value=g.name;
+  // Current members
+  const memberList=document.getElementById('currentMembers');
+  const members=Array.isArray(g.members)?g.members:Array.from(g.members||[]);
+  memberList.innerHTML=members.map(u=>{
+    const[bg,fg]=avColor(u);
+    const isCreator=u===g.createdBy;
+    return`<div class="member-row">
+      <div class="member-row-av" style="background:${bg};color:${fg}">${initials(u)}</div>
+      <div class="member-row-name">${esc(u)}</div>
+      ${isCreator?'<span class="member-row-badge">creator</span>'
+        :`<button class="settings-btn danger" style="padding:5px 10px;font-size:.68rem" onclick="doKickMember('${esc(u)}')">Kick</button>`}
+    </div>`;
+  }).join('');
+  // Addable friends (friends not already in group)
+  const notInGroup=allFriends.filter(f=>!members.includes(f.username));
+  const addSection=document.getElementById('addMembersSection');
+  if(!notInGroup.length){
+    addSection.style.display='none';
+  }else{
+    addSection.style.display='';
+    document.getElementById('addMembersList').innerHTML=notInGroup.map(f=>`
+      <label class="member-chk">
+        <input type="checkbox" value="${esc(f.username)}">
+        <span class="member-chk-name">${esc(f.username)}</span>
+      </label>`).join('');
+  }
+  document.getElementById('grpSettingsModal').classList.remove('hidden');
+}
+function closeGroupSettings(){document.getElementById('grpSettingsModal').classList.add('hidden');}
+
+async function doRenameGroup(){
+  const name=document.getElementById('renameInput').value.trim();
+  if(!name)return toast('Enter a name');
+  try{
+    const r=await fetch('/api/groups/'+active+'/rename',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({name})});
+    const d=await r.json();
+    if(!r.ok)return toast('Error: '+d.error);
+    const g=allGroups.find(x=>x.id===active);if(g)g.name=d.name;
+    updChatHdr();renderCts();
+    document.getElementById('grpSettingsTitle').textContent='⚙ '+d.name;
+    toast('Group renamed to "'+d.name+'"');
+  }catch{toast('Rename failed');}
+}
+async function doKickMember(username){
+  if(!confirm('Remove '+username+' from the group?'))return;
+  try{
+    const r=await fetch('/api/groups/'+active+'/kick',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});
+    const d=await r.json();
+    if(!r.ok)return toast('Error: '+d.error);
+    const g=allGroups.find(x=>x.id===active);
+    if(g)g.members=d.members;
+    openGroupSettings();updChatHdr();renderCts();
+    toast(username+' removed from group');
+  }catch{toast('Kick failed');}
+}
+async function doAddMembers(){
+  const checked=[...document.querySelectorAll('#addMembersList input:checked')].map(el=>el.value);
+  if(!checked.length)return toast('Select at least one person');
+  try{
+    const r=await fetch('/api/groups/'+active+'/add',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({members:checked})});
+    const d=await r.json();
+    if(!r.ok)return toast('Error: '+d.error);
+    const g=allGroups.find(x=>x.id===active);
+    if(g)g.members=d.members;
+    openGroupSettings();updChatHdr();renderCts();
+    toast(d.added.join(', ')+' added!');
+  }catch{toast('Failed to add members');}
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function scrollBot(){const e=document.getElementById('msgList');e.scrollTop=e.scrollHeight;}
+
+async function sendMsg(){
+  if(!active)return;
+  const ta=document.getElementById('ta');
+  const text=ta.value.trim();if(!text)return;
+  ta.value='';ta.style.height='auto';
+  document.getElementById('sbtn').disabled=true;
+  setTimeout(()=>document.getElementById('sbtn').disabled=false,500);
+  emitTyp(false);
+  if(activeType==='group'){
+    sock.emit('send_group_message',{groupId:active,text});
+    setPrev('grp_'+active,text,Date.now());
+  }else{
+    sock.emit('send_message',{to:active,text});
+    setPrev('dm_'+active,text,Date.now());
+  }
+}
+function emitTyp(t){
+  if(!active||!sock||t===isTyp)return;
+  isTyp=t;
+  if(activeType==='group'){sock.emit('typing',{groupId:active,typing:t});}
+  else{sock.emit('typing',{to:active,typing:t});}
+}
+function onInp(el){
+  el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';
+  emitTyp(true);clearTimeout(typTimer);typTimer=setTimeout(()=>emitTyp(false),1500);
+}
+function onKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+let toastT=null;
+function showAnnouncement(text,timestamp){
+  const existing=document.getElementById('annBanner');
+  if(existing)existing.remove();
+  const t=new Date(timestamp).toLocaleTimeString();
+  const el=document.createElement('div');
+  el.className='announcement';el.id='annBanner';
+  el.innerHTML='<div class="ann-icon">📢</div>'
+    +'<div class="ann-text">'+esc(text)+'</div>'
+    +'<div class="ann-time">'+t+'</div>'
+    +'<button class="ann-close" onclick="document.getElementById(\'annBanner\').remove()">✕</button>';
+  document.getElementById('app').insertBefore(el,document.getElementById('app').firstChild.nextSibling);
+  setTimeout(()=>{if(document.getElementById('annBanner'))document.getElementById('annBanner').remove();},30000);
+}
+function toast(m){
+  const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),3500);
+}
+</script>
+</body>
+</html>
